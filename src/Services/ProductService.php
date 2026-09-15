@@ -12,6 +12,7 @@ class ProductService
         $raw = $aiManager->generate($prompt);
 
         $decoded = json_decode($raw, true);
+      
         if (!is_array($decoded) || !isset($decoded['products'])) {
             throw new \RuntimeException('AI response was not valid product JSON.');
         }
