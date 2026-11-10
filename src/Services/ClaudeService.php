@@ -50,14 +50,14 @@ class ClaudeService implements AIServiceInterface
         curl_close($ch);
 
         $decoded = json_decode($raw, true);
-        if ($httpCode >= 400) {
+        if ($httpCode >= 400) { 
             $message = $decoded['error']['message'] ?? $raw;
             throw new \RuntimeException("Claude API error ({$httpCode}): {$message}");
         }
 
-        foreach ($decoded['content'] as $block) {
+        foreach ($decoded['content'] as $block) { 
             if ($block['type'] === 'text') {
-                return $block['text'];
+                return $block['text']; 
             }
         }
 

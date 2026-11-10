@@ -17,8 +17,8 @@ class ProductService
             throw new \RuntimeException('AI response was not valid product JSON.');
         }
 
-        $imageService = new ImageService();
+       $imageService = new ImageService();
 
-        return $imageService->attachImages($decoded['products']);
+       return $imageService->attachImages($decoded['products']);
     }
 }
