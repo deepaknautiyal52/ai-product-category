@@ -423,6 +423,70 @@
         #suggestBtn { width: 100%; justify-content: center; }
         .hero { margin-bottom: 30px; }
     }
+
+    /* Live chat widget */
+    .chat-widget-btn {
+        position: fixed; bottom: 24px; right: 24px; z-index: 50;
+        width: 58px; height: 58px; border-radius: 50%;
+        background: var(--accent-grad);
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 14px 30px rgba(109, 91, 246, .4);
+        cursor: pointer; border: none; color: #fff;
+        transition: transform .15s ease;
+    }
+    .chat-widget-btn:hover { transform: translateY(-3px); }
+    .chat-widget-btn svg { width: 24px; height: 24px; }
+    .chat-unread-dot {
+        position: absolute; top: 2px; right: 2px; width: 13px; height: 13px;
+        border-radius: 50%; background: #ff3b5c; border: 2px solid #fff; display: none;
+    }
+    .chat-unread-dot.show { display: block; }
+
+    .chat-panel {
+        position: fixed; bottom: 96px; right: 24px; z-index: 50;
+        width: 340px; max-width: calc(100vw - 32px);
+        height: 480px; max-height: calc(100vh - 140px);
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        border: 1px solid var(--border);
+        display: flex; flex-direction: column; overflow: hidden;
+        opacity: 0; transform: translateY(16px) scale(.97);
+        pointer-events: none;
+        transition: opacity .2s ease, transform .2s ease;
+    }
+    .chat-panel.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+    .chat-panel-header {
+        padding: 14px 16px;
+        background: var(--accent-grad);
+        color: #fff;
+        display: flex; align-items: center; justify-content: space-between;
+        flex-shrink: 0;
+    }
+    .chat-panel-header .title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    .chat-panel-header .title .dot { width: 7px; height: 7px; border-radius: 50%; background: #6effa1; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+    .chat-panel-header button { background: rgba(255,255,255,.18); border: none; color: #fff; width: 26px; height: 26px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    .chat-panel-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+    .chat-bubble-row { display: flex; }
+    .chat-bubble-row.me { justify-content: flex-end; }
+    .chat-bubble { max-width: 78%; padding: 9px 13px; border-radius: 13px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; box-shadow: var(--shadow-sm); }
+    .chat-bubble-row.other .chat-bubble { background: #fff; border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .chat-bubble-row.me .chat-bubble { background: var(--accent-grad); color: #fff; border-bottom-right-radius: 4px; }
+
+    .chat-panel-composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); background: #fff; flex-shrink: 0; }
+    .chat-panel-composer input { flex: 1; border: 1.5px solid var(--border-strong); border-radius: 10px; padding: 9px 12px; font-family: inherit; font-size: 13px; outline: none; }
+    .chat-panel-composer input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(109, 91, 246, .14); }
+    .chat-panel-composer button { border: none; background: var(--accent-grad); color: #fff; width: 38px; height: 38px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .chat-panel-composer button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .chat-panel-empty { text-align: center; color: var(--text-faint); font-size: 12.5px; padding: 30px 10px; }
+
+    @media (max-width: 420px) {
+        .chat-panel { right: 16px; bottom: 88px; }
+        .chat-widget-btn { right: 16px; }
+    }
 </style>
 </head>
 <body>
@@ -543,6 +607,29 @@
     <footer>Powered by the Claude &amp; Gemini APIs · Results are AI-generated, double check before purchasing.</footer>
 </div>
 
+<button class="chat-widget-btn" id="chatToggleBtn" type="button" aria-label="Chat with us">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    <span class="chat-unread-dot" id="chatUnreadDot"></span>
+</button>
+
+<div class="chat-panel" id="chatPanel">
+    <div class="chat-panel-header">
+        <div class="title"><span class="dot"></span>Chat with us</div>
+        <button type="button" id="chatCloseBtn" aria-label="Close chat">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+    <div class="chat-panel-messages" id="chatPanelMessages">
+        <div class="chat-panel-empty">Say hello — our team typically replies within a few minutes.</div>
+    </div>
+    <div class="chat-panel-composer">
+        <input type="text" id="chatMsgInput" placeholder="Type a message...">
+        <button type="button" id="chatSendBtn" aria-label="Send">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </button>
+    </div>
+</div>
+
 <script>
     $(function () {
         let provider = 'claude';
@@ -629,6 +716,113 @@
                     spinner.removeClass('show');
                 }
             });
+        });
+    });
+
+    $(function () {
+        const VISITOR_KEY = 'productaiVisitorId';
+        const SEEN_KEY = 'productaiLastSeenMessageId';
+
+        let visitorId = localStorage.getItem(VISITOR_KEY);
+        if (!visitorId) {
+            visitorId = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem(VISITOR_KEY, visitorId);
+        }
+
+        let lastMessageId = parseInt(localStorage.getItem(SEEN_KEY) || '0', 10);
+        let isOpen = false;
+        let started = false;
+
+        function markSeen(messages) {
+            messages.forEach(function (m) {
+                if (m.id > lastMessageId) {
+                    lastMessageId = m.id;
+                    localStorage.setItem(SEEN_KEY, lastMessageId);
+                }
+            });
+        }
+
+        function renderMessages(messages, append) {
+            let pane = $('#chatPanelMessages');
+            if (!append) pane.empty();
+
+            messages.forEach(function (m) {
+                pane.find('.chat-panel-empty').remove();
+                let row = $('<div>').addClass('chat-bubble-row').addClass(m.sender === 'customer' ? 'me' : 'other');
+                $('<div>').addClass('chat-bubble').text(m.body).appendTo(row);
+                pane.append(row);
+            });
+
+            markSeen(messages);
+            pane.scrollTop(pane[0].scrollHeight);
+        }
+
+        function poll() {
+            $.ajax({
+                url: 'chat.php', type: 'POST', contentType: 'application/json',
+                data: JSON.stringify({ action: 'customer_poll', visitor_id: visitorId, after_id: lastMessageId }),
+                success: function (data) {
+                    if (!data.messages || !data.messages.length) return;
+
+                    if (isOpen) {
+                        renderMessages(data.messages, true);
+                    } else {
+                        if (data.messages.some(m => m.sender === 'admin')) {
+                            $('#chatUnreadDot').addClass('show');
+                        }
+                        markSeen(data.messages);
+                    }
+                }
+            });
+        }
+
+        function startConversation() {
+            if (started) return;
+            started = true;
+
+            $.ajax({
+                url: 'chat.php', type: 'POST', contentType: 'application/json',
+                data: JSON.stringify({ action: 'customer_start', visitor_id: visitorId }),
+                success: function (data) {
+                    renderMessages(data.messages || [], false);
+                    setInterval(poll, 3000);
+                }
+            });
+        }
+
+        function sendMessage() {
+            let input = $('#chatMsgInput');
+            let body = input.val().trim();
+            if (!body) return;
+
+            input.val('');
+            $('#chatSendBtn').prop('disabled', true);
+
+            $.ajax({
+                url: 'chat.php', type: 'POST', contentType: 'application/json',
+                data: JSON.stringify({ action: 'customer_send', visitor_id: visitorId, body }),
+                success: function (data) { renderMessages([data.message], true); },
+                complete: function () { $('#chatSendBtn').prop('disabled', false); }
+            });
+        }
+
+        $('#chatToggleBtn').on('click', function () {
+            isOpen = !$('#chatPanel').hasClass('open');
+            $('#chatPanel').toggleClass('open', isOpen);
+            if (isOpen) {
+                $('#chatUnreadDot').removeClass('show');
+                startConversation();
+            }
+        });
+
+        $('#chatCloseBtn').on('click', function () {
+            isOpen = false;
+            $('#chatPanel').removeClass('open');
+        });
+
+        $('#chatSendBtn').on('click', sendMessage);
+        $('#chatMsgInput').on('keydown', function (e) {
+            if (e.which === 13) { e.preventDefault(); sendMessage(); }
         });
     });
 </script>

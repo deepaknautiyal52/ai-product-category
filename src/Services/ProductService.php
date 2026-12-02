@@ -10,7 +10,7 @@ class ProductService
 
         $aiManager = new AIManager($provider);
         $raw = $aiManager->generate($prompt);
-
+        
         $decoded = json_decode($raw, true);
       
         if (!is_array($decoded) || !isset($decoded['products'])) {
